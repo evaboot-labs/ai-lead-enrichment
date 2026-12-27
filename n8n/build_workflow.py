@@ -78,13 +78,13 @@ return results.map(r => {
 
 FINDER_BODY = ("={{ JSON.stringify(Object.assign({ first_name: $json.crm.firstname, last_name: $json.crm.lastname }, "
                "$json.crm.company ? { company_name: $json.crm.company } : {}, "
-               "$json.crm.website ? { company_domain: $json.crm.website.replace(/^https?:\\/\\/(www\\.)?/, '').split('/')[0] } : {})) }}")
+               "$json.crm.website ? { company_domain: $json.crm.website.trim().toLowerCase().replace(/^(?:https?:\\/\\/)?(?:www\\.)?/, '').split('/')[0] } : {})) }}")
 
 CHECK_JS = r"""
 // Same rules as enrich.py updates(): fill only empty fields; a safe email on the company's domain only.
 const SENIORITY = new Set(['owner', 'partner', 'executive', 'vp', 'director', 'manager', 'senior', 'entry', 'employee']);
 const contacts = Object.fromEntries($('All contacts').all().map(it => [it.json.id, it.json]));
-const dom = v => String(v || '').trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
+const dom = v => String(v || '').trim().toLowerCase().replace(/^(?:https?:\/\/)?(?:www\.)?/, '').split('/')[0];
 const today = new Date(); today.setUTCHours(0, 0, 0, 0);
 const out = [];
 for (const item of $input.all()) {

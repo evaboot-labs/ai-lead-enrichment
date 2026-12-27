@@ -117,10 +117,10 @@ def finder(contact, key):
     body = {"first_name": contact["firstname"], "last_name": contact["lastname"]}
     if contact["company"]:
         body["company_name"] = contact["company"]
-    domain = re.sub(r"^https?://(www\.)?", "", contact["website"] or "").split("/")[0]
-    if domain:
-        body["company_domain"] = domain
-    if not (body["first_name"] and body["last_name"] and (contact["company"] or domain)):
+    site = domain(contact["website"])
+    if site:
+        body["company_domain"] = site
+    if not (body["first_name"] and body["last_name"] and (contact["company"] or site)):
         return None, "needs first name, last name and a company or domain"
     status, d = call("POST", f"{EVABOOT}/email-finder/single/", key, body)
     if status == 202 and d.get("job_id"):
@@ -130,7 +130,7 @@ def finder(contact, key):
     if not p.get("found_email"):
         return None, p.get("error_message") or "no email found"
     return {"email": p["found_email"], "email_status": (p.get("email_validity") or "").lower(),
-            "company_domain": p.get("company_domain") or domain}, None
+            "company_domain": p.get("company_domain") or site}, None
 
 
 def evaboot(contacts):
@@ -199,7 +199,8 @@ def check(enriched_path, judged_path):
 
 
 def domain(v):
-    return re.sub(r"^https?://(www\.)?", "", (v or "").strip().lower()).split("/")[0]
+    """'https://www.Acme.com/about', 'www.acme.com' and 'acme.com' are all acme.com."""
+    return re.sub(r"^(?:https?://)?(?:www\.)?", "", (v or "").strip().lower()).split("/")[0]
 
 
 def email_held(crm, found):
